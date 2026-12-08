@@ -70,7 +70,7 @@ public class SecurityConfig {
 			//CORS 설정
 			.cors(cors -> cors.configurationSource(corsConfigurationSource()))			
 			//CSRF 비 활성화
-			.csrf(csrt -> csrt.disable())
+			.csrf(csrf -> csrf.disable())
 			//세션을 사용하지 않음
 			.sessionManagement(session ->
 				session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
