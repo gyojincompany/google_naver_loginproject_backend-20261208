@@ -1,5 +1,7 @@
 package com.gyojincompany.loginproject.service;
 
+import java.util.Map;
+
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -54,7 +56,45 @@ public class MemberService implements UserDetailsService{
 				.build();
 	}
 	
-	
+	//구글 네이버 회원 저장
+	public Member saveOAuthMember(
+			String provider, //구글인지 네이버인지 확인
+			Map<String, Object> attribues) {
+		
+		String providerId;
+		String email;
+		String name;
+		
+		if(provider.equals("google")) {
+			providerId = String.valueOf(
+					attribues.get("sub"));
+			email = (String) attribues.get("email");
+			name = (String) attribues.get("name");
+					
+		} else { //네이버는 response 내에 사용자 정보가 들어 있음
+			Map<String, Object> response =
+					(Map<String, Object>) attribues.get("response");
+			providerId = String.valueOf(
+					response.get("id"));
+			email = (String) response.get("email");
+			name = (String) response.get("name");
+		}
+		
+		return memberRepository
+				.findByProviderAndProviderId(provider.toUpperCase(), providerId)
+				.orElseGet(()->{
+					Member member = new Member();
+					
+					member.setProvider(provider.toUpperCase());
+					member.setProviderId(providerId);
+					member.setLoginId(provider + "_" + providerId);
+					
+					member.setName(name);
+					member.setEmail(email);
+					return memberRepository.save(member);
+				});
+		
+	}
 	
 
 }
