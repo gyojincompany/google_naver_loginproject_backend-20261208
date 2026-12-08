@@ -1,11 +1,12 @@
 package com.gyojincompany.loginproject.security;
 
 import java.io.IOException;
+import java.util.List;
 
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
+
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -20,56 +21,46 @@ import lombok.RequiredArgsConstructor;
 public class JWTAuthenticationFilter extends OncePerRequestFilter {
 	
 	private final JWTUtil jwtUtil;
-	private final CustomUserDetailsService userDetailsService;
+//	private final CustomUserDetailsService userDetailsService;
 	
 	@Override
-	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
-			throws ServletException, IOException {
-		
-		String header = request.getHeader("Authorization");
-		//React에서 보내온 Authorization 헤더 저장
-		
-		if (header != null && header.startsWith("Bearer ")) {
-			
-			String token = header.substring(7);
-			//Bearer 다음에 있는 실제 jwt 토큰 문자열 추출
-			
-			try {
-				
-				String username = jwtUtil.getUsername(token);
-				//토큰 검증(위조 여부 확인) 후에 username 추출
-				//위조 확인 후에 명부에서 직원 정보 찾기
-				
-				//오늘 출입 허가 명단에 이름을 올리는 작업
-				if(SecurityContextHolder.getContext().getAuthentication() == null ) {
-					
-					UserDetails userDetails = userDetailsService.loadUserByUsername(username);
-					
-					UsernamePasswordAuthenticationToken authentication =
-							new UsernamePasswordAuthenticationToken(									
-									userDetails,
-									null,
-									userDetails.getAuthorities()
-							);
-					authentication.setDetails(
-							new WebAuthenticationDetailsSource()
-							.buildDetails(request)							
-							);
-					
-					SecurityContextHolder.getContext()
-						.setAuthentication(authentication);
-							
-				}
-				
-			} catch(Exception e) { //불량 출입증->출입 허가 없이 초기화
-				SecurityContextHolder.clearContext();				
-			}
-			
-		}
-		//검사 끝났으니 다음 컨트롤러 요청으로 보내기
-		filterChain.doFilter(request, response);
-		
-	}
+    protected void doFilterInternal(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            FilterChain filterChain)
+            throws ServletException, IOException {
+
+        // Authorization 헤더에서 토큰 가져오기
+        String header = request.getHeader("Authorization");
+
+        if (header != null && header.startsWith("Bearer ")) {
+
+            String token = header.substring(7);
+
+            // JWT가 정상인지 확인
+            if (jwtUtil.validateToken(token)) {
+
+                String loginId = jwtUtil.getLoginId(token);
+
+                // 인증 정보 생성
+                UsernamePasswordAuthenticationToken authentication =
+                        new UsernamePasswordAuthenticationToken(
+                                loginId,
+                                null,
+                                List.of(
+                                    new SimpleGrantedAuthority("ROLE_USER")
+                                )
+                        );
+
+                // Spring Security 인증 정보에 등록
+                SecurityContextHolder.getContext()
+                        .setAuthentication(authentication);
+            }
+        }
+
+        // 다음 필터 실행
+        filterChain.doFilter(request, response);
+    }
 	
 	
 

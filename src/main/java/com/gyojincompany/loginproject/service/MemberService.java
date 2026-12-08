@@ -56,7 +56,7 @@ public class MemberService implements UserDetailsService{
 				.build();
 	}
 	
-	//구글 네이버 회원 저장
+	//구글 네이버 회원 가입 정보 저장
 	public Member saveOAuthMember(
 			String provider, //구글인지 네이버인지 확인
 			Map<String, Object> attribues) {
